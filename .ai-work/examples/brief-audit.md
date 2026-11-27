@@ -1,0 +1,1 @@
+Check the proposed implementation brief at .ai-work/examples/implement.md. Require actual allowed file paths, behavior to preserve, boundary cases and concrete checks before approving. Return fail until the illustrative brief has been replaced with a verified project brief. Explain which missing data prevents implementation.

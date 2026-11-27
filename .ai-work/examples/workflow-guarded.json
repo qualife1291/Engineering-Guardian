@@ -1,0 +1,11 @@
+{
+  "title": "Illustrative guarded form change",
+  "stages": [
+    {"id":"brief-check","role":"task-audit","brief":"brief-audit.md","skills":["audit-task-brief"]},
+    {"id":"implement","role":"b","brief":"implement.md","needs":["brief-check"],"readback":true,"skills":["change-code","verify-change"]},
+    {"id":"lint","role":"lint","brief":"lint.md","needs":["implement"],"revision_from":"implement","skills":["lint-ai-change"]},
+    {"id":"tests","role":"test","brief":"tests.md","needs":["implement"],"revision_from":"implement","skills":["verify-change"]},
+    {"id":"security","role":"security","brief":"security.md","needs":["implement"],"revision_from":"implement","skills":["security-ai-review"]},
+    {"id":"accept","role":"c","brief":"accept.md","needs":["implement","lint","tests","security"],"revision_from":"implement"}
+  ]
+}

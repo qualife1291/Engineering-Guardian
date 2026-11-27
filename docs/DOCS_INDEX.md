@@ -8,6 +8,7 @@
 | **Windows native / WSL2** | [WINDOWS_SETUP_VI.md](WINDOWS_SETUP_VI.md) | Setup, .cmd/.ps1, MCP, cache, troubleshoot |
 | macOS | [EASY_START_VI.md](EASY_START_VI.md) | App launcher, menu, CLI |
 | Claude Code MCP | [CLAUDE_CODE.md](CLAUDE_CODE.md) | Kết nối AI và prompt mẫu |
+| Điều phối các phiên coding agent | [.ai-work/README.md](../.ai-work/README.md) | Queue cục bộ, phân việc và nghiệm thu theo revision |
 | Công thức CLI | [USAGE_EXAMPLES_VI.md](USAGE_EXAMPLES_VI.md) | Scan/search/callers/context |
 | Thực thi và đóng góp | [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | Thêm tính năng, kiểm thử, review |
 | Thiết kế | [ARCHITECTURE.md](ARCHITECTURE.md) | Source-to-index pipeline |

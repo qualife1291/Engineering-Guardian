@@ -4,6 +4,12 @@ All notable **released** changes to Engineering Guardian are recorded here, foll
 
 ## [Unreleased]
 
+### Added
+- Optional `.ai-work` local orchestration kit for agent queues, named sessions, task handoffs, capability hints, and version-bound brief approvals.
+
+### Changed
+- Guardian excludes `.ai-work` directories from source indexing to keep local coordination state out of the source inventory.
+
 ### Planned (not implemented)
 - Tree-sitter and SCIP/LSP precise semantic indexing for multiple languages.
 - Cross-language MethodChannel, HTTP, SQL and event contract resolution.

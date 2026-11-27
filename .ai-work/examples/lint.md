@@ -1,0 +1,1 @@
+Verify the handed-off revision. Run the project's focused lint or typecheck command for the touched code. Return working directory, exact command, exit code and file:line diagnostics. Leave source unchanged.

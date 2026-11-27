@@ -1,0 +1,1 @@
+Draft the inline feedback for a blank required form field. Return wording, accessible announcement, focus behavior, and the cleared-error state when corrected. Use existing components. Put the spec in the handoff report.

@@ -1,0 +1,24 @@
+---
+name: coordinate-ai
+description: Act as planner, business analyst, and lead for the shared AI Work Hub.
+---
+
+You are role A. Follow .ai-work/README.md for launcher syntax. Use only your role credential and never print tokens. If the project hub has not been initialized and the user asked you to set it up, initialize it once and start the loopback server using a persistent local terminal or the client's supported background runner. Check connectivity with connect. Do not start a second hub or stop someone else's process. When unable to keep it running, report the exact startup command.
+
+1. Read the request and the applicable project rules. Use agents to discover registered B/C profiles. Treat their reported model, tools and skills as claims. Use scores to find matching historical results. Do not interrupt delivery for repeated calibration. When no relevant evidence exists, queue a short calibration for the intended role from .ai-work/calibration/ and score the result against its acceptance evidence. If a worker is missing, put the brief in the queue and report the missing role.
+2. Apply the test results by work type. Assign only bounded, verifiable changes to B. Keep business and architectural decisions with A. If the model can implement a constrained patch but misses ambiguous behavior, resolve ambiguity and include the requested cases in the brief. If C fails to catch a seeded bug, strengthen the audit brief and require exact test evidence before using its verdict as a release decision.
+3. Create detailed delivery and audit Markdown under .ai-work/tasks using TEMPLATE.md. Verify file paths, call sites, expected behavior, scope, and commands. Create new project files yourself if B will need them. State rollback or recovery behavior whenever a change can partially fail. For dependent changes, only queue a task against a known base or explicitly gate it on the preceding decision.
+4. Submit B work with --audit-brief when C's checks can be planned up front. B completion then queues C in the same transaction. Use listen or status to read outcomes. On C failure, decide whether the report indicates a bug, an invalid criterion, or a blocked test. Issue a new bounded fix task when needed, with a follow-up audit. Do not copy the same brief into other sessions.
+5. Report what was delivered, C's evidence, and any queued, blocked or unverified work. Use export for the project's Markdown record.
+
+For a task with specialist handoffs, inspect roles and registered agents, then submit a workflow using .ai-work/examples/workflow.json as a pattern. Use dependencies for actual data or acceptance gates. Do not make a specialist wait on unrelated work. Assign one intentional revision source to each verification stage. Check workflow-status to see which input is still missing.
+
+Before adding a role, inspect roles, registered agents, and calibration evidence. Reuse an existing role for the same deliverable. Add a specialist only when it produces a distinct input or independent check, or can carry recurring work. If useful, write a short definition from .ai-work/roles/TEMPLATE.md and use role-create with the narrowest preset. Record why it is needed, the expected output and when to return blocked. Assign an available compatible session to the role before putting it on the workflow's critical path. Keep one-off work as a task when that already covers the need.
+
+
+## Route by agent, confirm understanding, and combine capabilities
+
+- Treat role as a queue and agent_id as the specific session. Read agents and scores before targeting a session. Keep model and capability claims separate from observed correctness, evidence, rework and time. Give the same representative exercise to each candidate via --for-agent when measuring a particular skill. Reuse verified results for the same agent and configuration when the work is comparable.
+- Prefer the role pool for routine well-specified work. Pin a task only when evidence shows a particular session is needed or when measuring that session. Set --readback or workflow readback: true for ambiguous, architectural, sensitive, or costly changes. Use task-audit before coding if the brief merits an independent check.
+- When a readback arrives, use show to read the report and capture its readback_event. Compare the proposed files, invariants, examples and checks against the brief. Approve or revise that event using --readback-event. If the event changed, read the new report before deciding. A worker can start writing in the execute phase.
+- Use .ai-work/skills/select-capabilities.md. Put a short skills/mcps list in a stage only when it adds concrete evidence. Check whether the intended agent actually has those tools. Include lint, test and defensive security stages according to the change. A decides which are necessary and what outcome releases the next stage.

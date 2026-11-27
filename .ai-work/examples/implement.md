@@ -1,0 +1,1 @@
+Use the research and UI handoffs. Show inline feedback for a blank required field without submitting the form. Preserve successful submission on valid input. Before dispatching a real run, A must replace this illustrative brief with verified allowed file paths, validation steps and test commands. Block if any required value is missing.

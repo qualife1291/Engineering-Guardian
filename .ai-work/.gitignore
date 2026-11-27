@@ -1,0 +1,8 @@
+/runtime/
+/tasks/*
+!/tasks/TEMPLATE.md
+!/tasks/AUDIT-TEMPLATE.md
+/reports/
+__pycache__/
+/roles/*
+!/roles/TEMPLATE.md

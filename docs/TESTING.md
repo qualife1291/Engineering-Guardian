@@ -9,6 +9,8 @@ python3 -m unittest discover -s tests -v
 
 Core regressions cover: non-Git scan, mixed-language symbols, cache reuse, edited-file incremental parsing, snapshot isolation, rejecting stale snippets, source modification during scan, symlink/secret exclusion, MCP JSON-RPC and tool argument allowlists, privacy-filtered support logs.
 
+The same suite exercises the optional `.ai-work` hub over loopback. It checks named-agent concurrency, approval of the exact readback event, adapter working-directory isolation, and exclusion of coordination state from Guardian's source inventory. Agent-provider and third-party MCP integrations require their own adapter checks.
+
 ## Smoke tests against a local folder
 
 ```bash

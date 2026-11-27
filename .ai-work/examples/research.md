@@ -1,0 +1,1 @@
+Identify the form validation entry point, existing error component and tests. Return actual file paths and lines, current behavior for a blank required input, and any unresolved link. Leave source read-only.

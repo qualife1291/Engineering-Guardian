@@ -1,0 +1,1 @@
+Review the handed-off revision defensively. Determine whether the change affects input handling, permission checks or sensitive logs. Cite evidence and give a verdict within this scope. Use only authorized project data and preserve source files.

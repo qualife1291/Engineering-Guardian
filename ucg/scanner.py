@@ -8,7 +8,7 @@ from .models import FileRecord
 DEFAULT_EXCLUDES = {
     ".git", "node_modules", ".venv", "venv", "dist", "build", "target",
     ".dart_tool", ".gradle", "Pods", "vendor", "__pycache__", ".cache",
-    "coverage", ".idea", ".pytest_cache", ".guardian", ".engineering-guardian"
+    "coverage", ".idea", ".pytest_cache", ".guardian", ".engineering-guardian", ".ai-work"
 }
 SECRET_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
 SECRET_NAMES = {".env", ".env.local", "id_rsa", "id_ed25519", "credentials.json"}

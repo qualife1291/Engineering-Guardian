@@ -25,6 +25,8 @@ python3 -m ucg.cli --root /path/to/project diff
 
 **AI integrations are optional:** Claude Code has the tested project-scoped MCP workflow; other stdio MCP-capable clients can use the same server (see [Multi-agent guide](docs/MULTI_AGENT.md)). No cloud endpoint or user source is automatically uploaded by Guardian.
 
+The optional [`.ai-work` orchestration kit](.ai-work/README.md) coordinates named coding agents through a local queue with task templates, review gates, and worker adapters. Start it separately when a project needs coordinated handoffs.
+
 ## Quick start by operating system
 
 | System | One-click menu | Claude Code MCP guide |

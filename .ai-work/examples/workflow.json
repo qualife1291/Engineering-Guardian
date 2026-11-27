@@ -1,0 +1,12 @@
+{
+  "title": "Example: validation feedback on a form",
+  "stages": [
+    {"id":"map","role":"research","brief":"research.md"},
+    {"id":"ui","role":"ux","brief":"ux.md"},
+    {"id":"implement","role":"b","brief":"implement.md","needs":["map","ui"]},
+    {"id":"review","role":"review","brief":"review.md","needs":["implement"],"revision_from":"implement"},
+    {"id":"tests","role":"test","brief":"tests.md","needs":["implement","review"],"revision_from":"implement"},
+    {"id":"accept","role":"c","brief":"accept.md","needs":["implement","review","tests"],"revision_from":"implement"},
+    {"id":"docs","role":"docs","brief":"docs.md","needs":["accept"]}
+  ]
+}
