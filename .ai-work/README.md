@@ -1,19 +1,13 @@
 # AI Work Hub
 
-Python 3.10+ và thư viện chuẩn. Chép nguyên thư mục `.ai-work` vào repo của bạn. Các lệnh dưới đây chạy từ gốc repo. Hub chỉ nhận kết nối tại `127.0.0.1:8765`. Có thể chọn cổng chung khác bằng `AI_WORK_PORT`.
+Hub điều phối nhiều phiên AI trong cùng một checkout. A viết phiếu, worker nhận đúng việc và chuyển báo cáo về A. Các bước audit giữ thông tin revision của bản đã bàn giao. Queue, phiếu đã gửi và lịch sử nằm trong SQLite cục bộ.
 
-## Một cổng chung, hai cách chờ
+Dùng Python 3.10+ và thư viện chuẩn. Nếu checkout Engineering Guardian đã có thư mục này, có thể chạy tại đó. Với repo khác, chép nguyên thư mục `.ai-work` vào gốc repo. Các lệnh bên dưới chạy từ gốc đó. Hub mặc định nghe tại `127.0.0.1:8765`.
 
-- A chạy `listen` để theo dõi các sự kiện giao việc, nhận việc và bàn giao của cả nhóm.
-- B và C dùng `claim --wait 25`. Khi chưa có việc phù hợp, hub giữ yêu cầu mở tối đa 25 giây. Khi có việc, hub trả ngay JSON gồm nội dung phiếu và mã xác nhận đã nhận. Nếu nhận `null`, adapter chờ tiếp. Một adapter chỉ nên xin việc khi phiên AI sẵn sàng xử lý.
-- `listen` là tiến trình theo dõi lâu dài, ghi từng sự kiện JSON ra stdout. Nó không gọi model. Lưu trường `seq` cuối cùng nếu cần nối lại bằng `listen --after SEQ`. `claim` cấp việc; `listen` chỉ quan sát.
-- Adapter tự động đầy đủ cần một cách chính thức để ứng dụng mở phiên hoặc nhận prompt rồi trả kết quả. Đây là giao diện trung lập cho ứng dụng hoặc CLI. Nếu ứng dụng chỉ có UI, dùng terminal để nhận và báo xong. Hub không tự mở Antivagity hoặc fcc-claude.
-
-## Chạy worker tự động
-
-Với phiên B hoặc C, chạy `python3 .ai-work/hub.py worker -- python3 /path/to/your-adapter.py` sau khi thiết lập token của vai trò. Worker đợi việc, khởi chạy adapter cục bộ do bạn chọn, rồi báo kết quả về hub trước khi nhận việc mới. Adapter nhận một đối tượng JSON trên stdin gồm `id`, `worker`, `brief` và `handoff` nếu đây là audit. Markdown trong `brief` là nội dung giao việc cho AI. Worker giữ token hub và mã nhận việc bên ngoài adapter.
-
-Adapter trả đúng một đối tượng JSON trên stdout, ví dụ `{"outcome":"done","revision":"COMMIT_ID","report":"# Bàn giao\\nCác file đã sửa và kiểm tra đã chạy"}`. Dùng stderr cho log của adapter. Với C, trả `pass`, `fail` hoặc `blocked`. Nếu adapter thoát lỗi hoặc trả JSON sai, worker dừng và giữ phiếu để A kiểm tra trước khi giao lại. Adapter cho từng ứng dụng cần được nối riêng.
+- [Chạy thử luồng bàn giao](#chạy-thử-luồng-bàn-giao) để kiểm tra cổng, danh tính agent và luồng A → B → C.
+- [Prompt gán vai](PROMPTS.md) để giao A thiết lập và điều phối, rồi đưa prompt tương ứng cho từng phiên.
+- [Mẫu phiếu triển khai](tasks/TEMPLATE.md), [mẫu phiếu audit](tasks/AUDIT-TEMPLATE.md) và [mẫu workflow](examples/workflow-guarded.json) để chuẩn bị việc thật.
+- [Chạy worker tự động](#chạy-worker-tự-động) khi đã có adapter cho client bạn dùng.
 
 ## Khởi động trên macOS, Linux hoặc Windows
 
@@ -28,19 +22,119 @@ python3 .ai-work/hub.py serve --local-credentials
 
 `init` tạo cấu hình cổng và một file token cho mỗi role dưới `.ai-work/runtime/`, không in giá trị token và giữ token cũ khi chạy lại. Nếu cổng mặc định bận ngay từ lúc thiết lập, dùng `--port 18765 init` ở lần đầu. Nếu đã có cấu hình, dùng cùng `--port` cho mọi tiến trình hoặc đặt `AI_WORK_PORT` cho cả nhóm. Hub chỉ lắng nghe loopback. Các phiên phải cùng máy và cùng namespace mạng. WSL, container và máy ảo cần kiểm tra kết nối riêng.
 
-Trong mỗi phiên, dùng token đúng vai. Ví dụ đăng ký B, thay các nhãn bằng cấu hình thực tế:
+Khi hub chạy, terminal sẽ in địa chỉ đang nghe. Để dùng giao diện chat của AI, gửi [prompt gán vai](PROMPTS.md) cho mỗi phiên. A có thể tự chạy hai lệnh trên nếu client có terminal và giữ được tiến trình hub. B và C kết nối vào hub đã chạy.
 
-```bash
-python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token connect --client fcc-claude --model actual-model-label --tool Bash --tool Read
-```
-
-Đổi sang `a.token` hoặc `c.token` cho A/C. Lặp `--tool` và `--skill` để khai danh sách đang dùng. A chạy `agents` để thấy hồ sơ, lần hoạt động gần nhất và phiếu đang chạy. Dấu `recent` biểu thị có gọi hub gần đây. Phiên đang chạy adapter vẫn có thể hiển thị ít hoạt động. Model là nhãn phiên tự khai.
+Đặt các tùy chọn chung như `--port`, `--token-file` và `--agent` **trước** tên lệnh. Sau lần `connect` đầu tiên, dùng lại ID mỗi khi chạy lệnh từ phiên đó. Lặp `--tool`, `--skill` và `--mcp` để khai các công cụ đang dùng. A xem danh sách bằng `agents`. Dấu `recent` cho biết phiên gọi hub gần đây. Một adapter vẫn có thể đang chạy khi dấu này hết hiệu lực. Nhãn model do từng phiên tự khai.
 
 File token cho phép cài nhanh khi các phiên tin cậy nhau trên cùng máy. Để ngăn B/C đọc token A, dùng quyền ACL của OS hoặc inject biến môi trường riêng theo tài khoản/sandbox. Hub có thể chạy với ba biến `AI_WORK_TOKEN_A`, `AI_WORK_TOKEN_B`, `AI_WORK_TOKEN_C` qua lệnh `serve`, và client dùng `AI_WORK_TOKEN` thay cho `--token-file`. Không gửi giá trị token trong prompt, báo cáo hoặc commit.
 
+## Một cổng chung, hai cách chờ
+
+- A chạy `listen` để theo dõi các sự kiện giao việc, nhận việc và bàn giao của cả nhóm.
+- B và C dùng `claim --wait 25`. Khi chưa có việc phù hợp, hub giữ yêu cầu mở tối đa 25 giây. Khi có việc, hub trả ngay JSON gồm nội dung phiếu và mã xác nhận đã nhận. Nếu nhận `null`, adapter chờ tiếp. Một adapter chỉ nên xin việc khi phiên AI sẵn sàng xử lý.
+- `listen` là tiến trình theo dõi lâu dài, ghi từng sự kiện JSON ra stdout. Nó không gọi model. Lưu trường `seq` cuối cùng nếu cần nối lại bằng `listen --after SEQ`. `claim` cấp việc; `listen` chỉ quan sát.
+- Adapter tự động đầy đủ cần một cách chính thức để ứng dụng mở phiên hoặc nhận prompt rồi trả kết quả. Đây là giao diện trung lập cho ứng dụng hoặc CLI. Nếu ứng dụng chỉ có UI, dùng terminal để nhận và báo xong. Hub không tự mở Antivagity hoặc fcc-claude.
+
+## Chạy thử luồng bàn giao
+
+Chạy thử trong checkout dùng cho kiểm tra hoặc khi queue còn trống. Ví dụ này dùng các phiếu mẫu và một revision giả lập để kiểm tra hub. Nó không chạy AI, sửa mã ứng dụng hay xác nhận test trên một commit thật. Trên Windows thay `python3` bằng `py -3` trong từng lệnh.
+
+**1.** Sau khi chạy hub ở terminal riêng, mở terminal mới tại cùng repo. Đăng ký ba phiên với các tên minh họa:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo connect --client terminal --model smoke
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token --agent coder-demo connect --client terminal --model smoke
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/c.token --agent audit-demo connect --client terminal --model smoke
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo agents
+```
+
+Kết quả `agents` có ba ID và vai tương ứng. Các bước bên dưới chuyển vai bằng token và ID trong từng lệnh. Khi dùng thật, mỗi phiên chỉ được cấp thông tin xác thực của vai mình.
+
+**2.** A giao phiếu cho B và kèm phiếu audit. B nhận việc:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo submit DOCS-DEMO b .ai-work/examples/implement.md --for-agent coder-demo --audit-brief .ai-work/examples/accept.md
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token --agent coder-demo claim --wait 0
+```
+
+Kết quả phải có `id: DOCS-DEMO`, `claimed_by: coder-demo` và `phase: execute`. Giữ `claim_token` của B trong terminal để dùng ở bước tiếp.
+
+**3.** Thay `B_CLAIM_TOKEN` trong lệnh đầu bằng giá trị vừa nhận. Lệnh thứ hai phải trả về phiếu audit `DOCS-DEMO-QA` cùng revision `docs-smoke-rev` của B:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token --agent coder-demo complete DOCS-DEMO B_CLAIM_TOKEN done .ai-work/examples/implement.md --revision docs-smoke-rev
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/c.token --agent audit-demo claim --wait 0
+```
+
+**4.** Thay `C_CLAIM_TOKEN` bằng token của phiếu audit:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/c.token --agent audit-demo complete DOCS-DEMO-QA C_CLAIM_TOKEN pass .ai-work/examples/accept.md --revision docs-smoke-rev
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo show DOCS-DEMO-QA
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo export DOCS-DEMO-QA
+```
+
+Kết quả mong đợi là `state: completed`, `outcome: pass` và báo cáo tại `.ai-work/reports/DOCS-DEMO-QA.md`. Nếu chạy lần nữa, đổi `DOCS-DEMO` và `DOCS-DEMO-QA` thành cặp ID mới. Khi làm việc thật, dùng phiếu A đã viết, revision thực tế đã đối chiếu trên checkout và kết quả test thực tế.
+
+## Chạy worker tự động
+
+Worker chạy adapter cục bộ do bạn chọn mỗi khi hub giao việc. Sau khi phiên đã `connect`, ví dụ chạy cho `coder-demo`:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token --agent coder-demo worker -- python3 path/to/your-adapter.py
+```
+
+Thay `path/to/your-adapter.py` bằng đường dẫn của bạn. Hub chạy adapter từ gốc project. Khi dùng PowerShell với Python Launcher, dùng `py -3` cho cả lệnh hub và lệnh adapter. Với client chỉ có UI hoặc chưa có adapter, dùng lệnh nhận việc và bàn giao bên trên.
+
+| Dữ liệu | Hợp đồng |
+| --- | --- |
+| **stdin** | Một đối tượng JSON với `id`, `worker`, `kind`, `phase`, `brief` và `capabilities`. Khi có, đọc thêm `inputs`, `handoff`, `role_definition` và `review_note` |
+| **stdout khi `phase: readback`** | Một đối tượng như `{"readback":"File sẽ sửa, hành vi cần giữ, phép kiểm và điều chưa rõ."}` |
+| **stdout khi `phase: execute`** | Một đối tượng gồm `outcome`, `report` và `revision` khi phiếu yêu cầu. Dùng `done` cho coder, `pass` hoặc `fail` cho audit, `blocked` khi thiếu điều kiện. Bài khảo sát không cần revision |
+| **stderr** | Log của adapter. Giữ stdout dành cho JSON |
+
+Adapter đọc job, kết hợp skill/MCP thích hợp theo khả năng của client và trả bằng chứng. Worker giữ lại token hub và mã nhận việc. Nếu adapter thoát lỗi hoặc trả JSON sai, worker dừng và phiếu giữ trạng thái đang xử lý để A xem trước khi khôi phục. Từng client vẫn cần adapter thực tế để tự gọi model hoặc mở phiên.
+
+### Thử adapter với hai pha
+
+Lưu đoạn mẫu sau vào `.ai-work/runtime/demo-adapter.py`. Nó chỉ nhận phiếu khảo sát và trả dữ liệu mẫu để kiểm tra giao thức.
+
+```python
+import json
+import sys
+
+job = json.load(sys.stdin)
+if job["kind"] != "calibration":
+    sys.exit("This adapter only accepts calibration jobs.")
+if job["phase"] == "readback":
+    response = {"readback": "I will inspect the sample without changing files."}
+else:
+    response = {"outcome": "done", "report": "Adapter smoke test. No code or tests were run."}
+print(json.dumps(response))
+```
+
+Trong hai terminal dùng cùng checkout, chạy worker ở terminal đầu và để A nộp bài từ terminal thứ hai:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/b.token --agent coder-demo worker -- python3 .ai-work/runtime/demo-adapter.py
+```
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo submit DOCS-ADAPTER b .ai-work/calibration/B-EDIT.md --calibration --for-agent coder-demo --readback
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo show DOCS-ADAPTER
+```
+
+Đợi `state: awaiting-approval`, thay `EVENT_ID` bằng số `readback_event` từ `show` rồi duyệt:
+
+```bash
+python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/a.token --agent lead-demo review-readback DOCS-ADAPTER approve --readback-event EVENT_ID --note "Adapter readback matches the smoke scope"
+```
+
+Dùng lại `show DOCS-ADAPTER` để thấy `completed` và báo cáo mẫu. Dừng worker mẫu bằng Ctrl+C trước khi giao việc thật vào queue của coder này.
+
 ## Một yêu cầu đi qua cả nhóm
 
-Các lệnh trong bảng dùng tiền tố `python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/ROLE.token`. A tạo phiếu Markdown trong `.ai-work/tasks/` từ `TEMPLATE.md` và `AUDIT-TEMPLATE.md`. Hub chụp nội dung ngay lúc giao. Chỉnh file sau khi nộp không thay đổi brief đã giao.
+Các lệnh trong bảng bỏ qua tiền tố. Dùng `python3 .ai-work/hub.py --token-file .ai-work/runtime/credentials/ROLE.token --agent AGENT_ID` và thay bằng vai, ID thực tế. A tạo phiếu Markdown trong `.ai-work/tasks/` từ `TEMPLATE.md` và `AUDIT-TEMPLATE.md`. Hub chụp nội dung ngay lúc giao. Chỉnh file sau khi nộp không thay đổi brief đã giao.
 
 | Ai | Lệnh sau tiền tố trên | Ý nghĩa |
 | --- | --- | --- |
@@ -98,15 +192,18 @@ Dùng luồng đơn giản ở trên cho một bản sửa và một audit. Khi 
 | `ux` | UI/UX | Spec bố cục, trạng thái, copy và accessibility |
 | `b` | Triển khai | Diff, revision và phép kiểm tra đã chạy |
 | `review` | Review code | Findings có vị trí và verdict |
+| `task-audit` | Rà phiếu trước khi triển khai | Tiêu chí thiếu, giả định mâu thuẫn, verdict |
+| `lint` | Lint và typecheck | Lệnh, mã thoát và lỗi theo file/dòng |
+| `security` | Review bảo mật phòng thủ | Phát hiện có bằng chứng và đề xuất sửa |
 | `test` | Chạy test | Lệnh, exit code, kết quả và bằng chứng |
 | `c` | Audit và nghiệm thu | Đối chiếu tiêu chí, log bug, verdict cuối |
 | `docs` | Soạn tài liệu | Bản thảo trong báo cáo để A duyệt |
 
 Sau khi nâng cấp, chạy lại `init` để tạo token cho các role mới. Token cũ và SQLite được giữ. Nếu cấp quyền qua biến môi trường, thêm token riêng dạng `AI_WORK_TOKEN_RESEARCH` cho mỗi role muốn bật. `roles` liệt kê vai được hỗ trợ. `agents` chỉ liệt kê phiên đã đăng ký. Một role có thể có nhiều agent đang hoạt động. Khi so nhiều phiên cùng vai, ghim một phiếu khảo sát riêng vào từng agent như phần dưới.
 
-Manifest JSON mô tả các stage gồm `id`, `role`, `brief` (đường dẫn Markdown tương đối với manifest), `needs` và `revision_from` với role xác minh. Hub lưu cả graph và nội dung các phiếu trong một giao dịch. Bước có nhiều phụ thuộc chỉ nhận được sau khi tất cả trả `done` hoặc `pass`. Worker nhận báo cáo của các bước trước trong `inputs` và thông tin revision cần kiểm trong `handoff`. Khi role review, test hoặc audit nhận việc, phải kiểm revision trên checkout thực tế.
+Manifest JSON mô tả các stage gồm `id`, `role`, `brief` (đường dẫn Markdown tương đối với manifest), `needs` và `revision_from` cho bước kiểm revision sau khi coder bàn giao. Hub lưu cả graph và nội dung các phiếu trong một giao dịch. Bước có nhiều phụ thuộc chỉ nhận được sau khi tất cả trả `done` hoặc `pass`. Worker nhận báo cáo của các bước trước trong `inputs` và thông tin revision cần kiểm trong `handoff`. Các vai kiểm revision đối chiếu thông tin này với checkout thực tế trước khi làm việc.
 
-Nhiều role đọc có thể làm song song. B, tester và C dùng lượt độc quyền trên checkout được hub quản lý. Khi có review/test/audit sẵn sàng cho bản bàn giao, hub giữ lượt B tiếp theo trong queue. Nếu một bước báo fail hoặc blocked, các bước phụ thuộc giữ nguyên trong queue để A xử lý. A có thể khôi phục một phiếu blocked sau khi kiểm tra tiến trình cũ, hoặc mở workflow sửa riêng khi tiêu chí không đạt. Hub điều phối và lưu kết quả; quyết định sửa tiếp vẫn thuộc về A.
+Nhiều role đọc có thể làm song song. B, tester, lint và C dùng lượt độc quyền trên checkout được hub quản lý. Khi có review/test/audit sẵn sàng cho bản bàn giao, hub giữ lượt B tiếp theo trong queue. Nếu một bước báo fail hoặc blocked, các bước phụ thuộc giữ nguyên trong queue để A xử lý. A có thể khôi phục một phiếu blocked sau khi kiểm tra tiến trình cũ, hoặc mở workflow sửa riêng khi tiêu chí không đạt. Hub điều phối và lưu kết quả; quyết định sửa tiếp vẫn thuộc về A.
 
 ## A tạo thêm vai trò khi cần
 
@@ -165,4 +262,19 @@ A và các agent áp dụng `.ai-work/skills/select-capabilities.md`. Khai báo 
 - `test` kiểm hành vi và hồi quy. `security` review phòng thủ theo phạm vi thay đổi và ghi bằng chứng. `c` nghiệm thu dựa trên các kết quả bắt buộc.
 - Dùng mẫu `examples/workflow-guarded.json` cho việc có rủi ro cao. Thay brief ví dụ bằng tiêu chí của dự án. Chạy lại `init` để tạo token cho các vai mới. Các vai mở rộng vẫn có thể thêm bằng `role-create`.
 
-Khi nâng cấp hub đang chạy, dừng tiến trình cũ, cập nhật file gói, giữ nguyên thư mục `.ai-work/runtime/`, chạy lại `init` và khởi động lại hub. Cấu hình, job và điểm cũ được giữ.
+## Nâng cấp và giữ dữ liệu
+
+1. Cho các worker hoàn tất phiếu đang chạy hoặc ghi nhận phiếu nào cần khôi phục. Dừng worker rồi dừng hub trong các terminal đã khởi động chúng.
+2. Cập nhật file trong thư mục `.ai-work`. Giữ nguyên `runtime/` để bảo toàn queue, khóa phiên, token và điểm. Giữ cả phiếu riêng, định nghĩa vai và báo cáo muốn lưu trong `tasks/`, `roles/` và `reports/`. Các file cục bộ này nằm ngoài Git.
+3. Chạy lại `init` để tạo token cho các vai bổ sung, rồi `serve --local-credentials`. Kiểm tra bằng `agents` và `status` trước khi nối lại worker với ID cũ. Phiếu còn active chờ A khôi phục nếu tiến trình cũ đã dừng.
+
+## Xử lý lỗi thường gặp
+
+| Hiện tượng | Kiểm tra |
+| --- | --- |
+| `cannot reach local hub` hoặc kết nối bị từ chối | Kiểm tra `serve` còn chạy và các phiên dùng cùng checkout, cổng và môi trường mạng. `init` chỉ chuẩn bị cấu hình |
+| Cổng đã được sử dụng | Dùng lại hub của dự án nếu nó đang phục vụ. Nếu là dịch vụ khác, chọn cổng khác và truyền chung `--port` trước tên lệnh hoặc cấu hình `AI_WORK_PORT` cho mọi tiến trình |
+| `an authorized role token is required` hoặc `invalid agent credential` | Kiểm tra đúng file token của vai, đúng `--agent` đã đăng ký và token phiên tương ứng. Dùng ID cũ khi nối lại, không in giá trị token |
+| `claim` trả `null` | Xem `status` và `workflow-status`. Phiếu có thể ghim vào agent khác, còn đợi đầu vào, đang chờ duyệt readback hoặc checkout đang có lượt độc quyền |
+| C báo revision không khớp | Xem `handoff.revision` rồi đối chiếu checkout thực tế. Đưa phiếu về A nếu phiên không thể kiểm đúng bản đã bàn giao |
+| Worker dừng vì adapter lỗi | Xem stderr của adapter. Sau khi tiến trình cũ đã dừng, A dùng `recover TASK_ID --confirmed` rồi chạy lại worker |

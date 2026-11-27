@@ -6,6 +6,7 @@ All notable **released** changes to Engineering Guardian are recorded here, foll
 
 ### Added
 - Optional `.ai-work` local orchestration kit for agent queues, named sessions, task handoffs, capability hints, and version-bound brief approvals.
+- Local walkthroughs for role registration, manual handoffs, and a test adapter covering both readback and execution.
 
 ### Changed
 - Guardian excludes `.ai-work` directories from source indexing to keep local coordination state out of the source inventory.
